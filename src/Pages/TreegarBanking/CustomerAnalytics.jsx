@@ -42,14 +42,60 @@ const StatCard = ({ label, value, sub, color = 'blue', icon }) => (
   </div>
 );
 
-// ─── Section Header ───────────────────────────────────────────────────────────
+// ─── Collapsible Section ──────────────────────────────────────────────────────
+// Open/closed state is remembered per section in localStorage.
 
-const SectionHeader = ({ title, subtitle }) => (
-  <div className="mb-4">
-    <h2 className="text-base font-semibold text-gray-900">{title}</h2>
-    {subtitle && <p className="text-sm text-gray-500 mt-0.5">{subtitle}</p>}
-  </div>
-);
+const storageKey = (title) => `customerAnalytics.collapsed.${title}`;
+
+const readCollapsed = (title) => {
+  try {
+    return localStorage.getItem(storageKey(title)) === '1';
+  } catch {
+    return false;
+  }
+};
+
+const Section = ({ title, subtitle, children }) => {
+  const [collapsed, setCollapsed] = useState(() => readCollapsed(title));
+
+  const toggle = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        if (next) localStorage.setItem(storageKey(title), '1');
+        else localStorage.removeItem(storageKey(title));
+      } catch {
+        // storage unavailable — state just won't persist
+      }
+      return next;
+    });
+  };
+
+  return (
+    <section>
+      <button
+        type="button"
+        onClick={toggle}
+        aria-expanded={!collapsed}
+        className="w-full flex items-start justify-between gap-4 text-left mb-4 group"
+      >
+        <div>
+          <h2 className="text-base font-semibold text-gray-900 group-hover:text-gray-700">{title}</h2>
+          {subtitle && <p className="text-sm text-gray-500 mt-0.5">{subtitle}</p>}
+        </div>
+        <span className="mt-0.5 p-1 rounded-md text-gray-400 group-hover:text-gray-600 group-hover:bg-gray-100 shrink-0">
+          <svg
+            className={`w-5 h-5 transition-transform duration-200 ${collapsed ? '-rotate-90' : ''}`}
+            fill="none" stroke="currentColor" viewBox="0 0 24 24"
+          >
+            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+          </svg>
+        </span>
+      </button>
+      {!collapsed && children}
+    </section>
+  );
+};
 
 // ─── Progress Bar ─────────────────────────────────────────────────────────────
 
@@ -287,11 +333,10 @@ const CustomerAnalytics = () => {
         {d && !isLoading && (
           <>
             {/* ── Section 1: Customers ── */}
-            <section>
-              <SectionHeader
+            <Section
                 title="Customer Overview"
                 subtitle="Total registered customers and wallet activity"
-              />
+            >
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <StatCard
                   label="Total Customers"
@@ -361,14 +406,13 @@ const CustomerAnalytics = () => {
                   </div>
                 </div>
               </div>
-            </section>
+            </Section>
 
             {/* ── Section 2: Wallet & Balance ── */}
-            <section>
-              <SectionHeader
+            <Section
                 title="Wallet & Balance"
                 subtitle="Platform wallet balances and transaction flow"
-              />
+            >
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 <StatCard
                   label="Total Wallet Balance"
@@ -442,14 +486,13 @@ const CustomerAnalytics = () => {
                   format="currency"
                 />
               </div>
-            </section>
+            </Section>
 
             {/* ── Section 3: Overdraft ── */}
-            <section>
-              <SectionHeader
+            <Section
                 title="Overdraft Exposure"
                 subtitle="Limits, amounts owed and account health"
-              />
+            >
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <StatCard
                   label="Total Owed"
@@ -506,14 +549,13 @@ const CustomerAnalytics = () => {
                   </div>
                 </div>
               </div>
-            </section>
+            </Section>
 
             {/* ── Section 4: Payouts ── */}
-            <section>
-              <SectionHeader
+            <Section
                 title="Payout Activity"
                 subtitle="Bank transfer performance and success rates"
-              />
+            >
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <StatCard
                   label="Total Payouts"
@@ -562,14 +604,13 @@ const CustomerAnalytics = () => {
                   <span>{d.payoutFailedCount} failed</span>
                 </div>
               </div>
-            </section>
+            </Section>
 
             {/* ── Section 5: P2P ── */}
-            <section>
-              <SectionHeader
+            <Section
                 title="P2P Transfer Activity"
                 subtitle="Peer-to-peer transfer volume and amounts"
-              />
+            >
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
                 <StatCard
                   label="P2P Sent (Count)"
@@ -598,14 +639,13 @@ const CustomerAnalytics = () => {
                   icon={<path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 4l-8 8h16l-8-8z" />}
                 />
               </div>
-            </section>
+            </Section>
 
             {/* ── Section 6: Scheduled Payments ── */}
-            <section>
-              <SectionHeader
+            <Section
                 title="Scheduled Payment Activity"
                 subtitle="Breakdown of scheduled transfers by type and status"
-              />
+            >
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                 <StatCard
                   label="Total Scheduled"
@@ -658,14 +698,13 @@ const CustomerAnalytics = () => {
                 <ProgressBar label="Successful" value={d.scheduledSuccessfulCount} total={d.scheduledPaymentCount} color="green" />
                 <ProgressBar label="Failed" value={d.scheduledFailedCount} total={d.scheduledPaymentCount} color="red" />
               </div>
-            </section>
+            </Section>
 
             {/* ── Section 7: Product Volumes ── */}
-            <section>
-              <SectionHeader
+            <Section
                 title="Product Volumes"
                 subtitle="Total volumes processed per product type"
-              />
+            >
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="bg-white rounded-lg shadow border border-gray-200 p-5">
                   <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-3">Payout Product</p>
@@ -683,7 +722,7 @@ const CustomerAnalytics = () => {
                   <p className="text-xs text-gray-400 mt-1">Total P2P received product volume</p>
                 </div>
               </div>
-            </section>
+            </Section>
           </>
         )}
       </div>
